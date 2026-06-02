@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "IG Downloader",
+  "version": "0.2.2",
+  "description": "Download Instagram photos, direct videos, reconstructable streams, and captured video still previews from a sidebar.\n v0.2.2 to fix bug not showing some carousel items",
+  "permissions": [
+    "downloads",
+    "activeTab",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://www.instagram.com/*",
+    "https://instagram.com/*",
+    "https://m.instagram.com/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*",
+    "https://*.fbsbx.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "IG Downloader"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://instagram.com/*",
+        "https://m.instagram.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["sidebar.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/*.png"
+      ],
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://instagram.com/*",
+        "https://m.instagram.com/*"
+      ]
+    }
+  ]
+}

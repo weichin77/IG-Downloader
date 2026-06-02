@@ -1,0 +1,137 @@
+/* Sidebar UI for Instagram Media Downloader */
+#igdl-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: 260px;
+  background: rgba(18, 18, 20, 0.96);
+  color: #eee;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -2px 0 12px rgba(0,0,0,0.4);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  border-left: 1px solid rgba(255,255,255,0.08);
+}
+
+#igdl-sidebar.igdl-hidden { display: none !important; }
+
+#igdl-sidebar.collapsed { width: 48px; }
+#igdl-sidebar.collapsed .igdl-title,
+#igdl-sidebar.collapsed .igdl-status,
+#igdl-sidebar.collapsed .igdl-list,
+#igdl-sidebar.collapsed .igdl-footer,
+#igdl-sidebar.collapsed #igdl-refresh { display: none; }
+
+#igdl-sidebar .igdl-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+  min-height: 60px; /* Ensure header is tall enough for the icon */
+}
+
+#igdl-sidebar .igdl-title { 
+  font-weight: 600; 
+  letter-spacing: 0.6px; 
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+#igdl-sidebar .igdl-title-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+#igdl-sidebar .igdl-actions { display: flex; gap: 8px; }
+
+#igdl-sidebar .igdl-btn {
+  background: #2a2a2f;
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #ddd;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#igdl-sidebar .igdl-btn:hover { background: #33333a; }
+
+#igdl-sidebar .igdl-status {
+  font-size: 12px;
+  opacity: 0.8;
+  padding: 6px 10px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+#igdl-sidebar .igdl-list {
+  padding: 8px;
+  overflow: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#igdl-sidebar .igdl-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: #1d1d22;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 8px;
+}
+
+#igdl-sidebar .igdl-preview {
+  width: 200px;
+  height: 200px;
+  align-self: center;
+  background: #111;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#igdl-sidebar .igdl-media {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  display: block;
+}
+
+#igdl-sidebar .igdl-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+#igdl-sidebar .igdl-meta { overflow: hidden; }
+#igdl-sidebar .igdl-name {
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#igdl-sidebar .igdl-url {
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+#igdl-sidebar .igdl-footer {
+  padding: 8px 10px;
+  font-size: 11px;
+  opacity: 0.75;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}

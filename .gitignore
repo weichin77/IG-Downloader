@@ -1,0 +1,13 @@
+# Exclude zip files
+*.zip
+
+# Exclude thumbs.db
+[Tt]humbs.db
+Thumbs.db
+thumbs.db
+
+# Exclude all dotfiles/directories (like .DS_Store, .vscode, etc.)
+.*
+
+# Keep .gitignore itself
+!.gitignore

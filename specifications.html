@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Technical specifications for the IG Downloader Chrome extension">
+  <title>IG Downloader - Technical Specifications</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #1f2933;
+      --muted: #52606d;
+      --border: #d9e2ec;
+      --panel: #f5f7fa;
+      --code: #102a43;
+      --accent: #2563eb;
+      --success: #15803d;
+      --warning: #b45309;
+    }
+
+    body {
+      margin: 0 auto;
+      max-width: 1120px;
+      padding: 32px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.65;
+    }
+
+    h1, h2, h3 {
+      line-height: 1.25;
+    }
+
+    h1 {
+      margin-top: 0;
+      padding-bottom: 14px;
+      border-bottom: 3px solid var(--accent);
+      font-size: 2.2rem;
+    }
+
+    h2 {
+      margin-top: 42px;
+      padding-left: 12px;
+      border-left: 4px solid var(--accent);
+      font-size: 1.45rem;
+    }
+
+    h3 {
+      margin-top: 28px;
+      font-size: 1.12rem;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #e5eaf0;
+      color: var(--code);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      overflow-x: auto;
+      padding: 16px;
+      border-radius: 8px;
+      background: #102a43;
+      color: #f0f4f8;
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+    }
+
+    table {
+      width: 100%;
+      margin: 18px 0;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: var(--panel);
+      font-weight: 700;
+    }
+
+    .meta, .note, .warning {
+      margin: 18px 0;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .note {
+      border-left: 4px solid var(--success);
+    }
+
+    .warning {
+      border-left: 4px solid var(--warning);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>IG Downloader Technical Specifications</h1>
+    <div class="meta">
+      <p><strong>Extension type:</strong> Google Chrome Extension, Manifest V3</p>
+      <p><strong>Document status:</strong> Current implementation specification</p>
+      <p><strong>Last updated:</strong> May 4, 2026</p>
+    </div>
+  </header>
+
+  <nav>
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#manifest">Manifest and Permissions</a></li>
+      <li><a href="#sidebar">Sidebar UI</a></li>
+      <li><a href="#detection">Media Detection</a></li>
+      <li><a href="#downloads">Download Behavior</a></li>
+      <li><a href="#blob-preview">Blob Video Still Preview</a></li>
+      <li><a href="#navigation">Instagram SPA Handling</a></li>
+      <li><a href="#security">Security and Privacy</a></li>
+      <li><a href="#limitations">Known Limitations</a></li>
+      <li><a href="#verification">Verification Checklist</a></li>
+    </ol>
+  </nav>
+
+  <section id="overview">
+    <h2>1. Overview</h2>
+    <p>IG Downloader injects a sidebar into Instagram web pages and lists detected photo and video media. Users can download direct image URLs, direct video URLs, and captured still preview images for blob-backed videos.</p>
+    <p>The extension runs locally in the browser. It does not include a popup, donation page, analytics integration, external API service, or remote backend.</p>
+
+    <h3>Primary Capabilities</h3>
+    <ul>
+      <li>Automatically injects a fixed right-side sidebar on supported Instagram origins.</li>
+      <li>Scans visible DOM, meta tags, inline scripts, preload links, and performance resource entries for media URLs.</li>
+      <li>Displays photo thumbnails and video previews in the sidebar.</li>
+      <li>Downloads direct HTTPS image and video URLs through <code>chrome.downloads.download</code>.</li>
+      <li>Shows blob-backed video rows as preview-only until a still frame is captured.</li>
+      <li>Turns a blob-video <code>Unavailable</code> button into <code>Download</code> when a still preview picture is available.</li>
+    </ul>
+  </section>
+
+  <section id="architecture">
+    <h2>2. Architecture</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>manifest.json</code></td>
+          <td>Declares MV3 metadata, permissions, host matches, content scripts, background service worker, icons, and web-accessible icon resources.</td>
+        </tr>
+        <tr>
+          <td><code>content.js</code></td>
+          <td>Runs on Instagram pages, creates the sidebar, scans media, renders previews, handles UI clicks, and sends download messages.</td>
+        </tr>
+        <tr>
+          <td><code>sidebar.css</code></td>
+          <td>Styles the injected sidebar, preview tiles, controls, status area, and collapsed state.</td>
+        </tr>
+        <tr>
+          <td><code>background.js</code></td>
+          <td>Receives download messages and invokes Chrome's downloads API. Also handles toolbar action clicks by toggling the sidebar.</td>
+        </tr>
+        <tr>
+          <td><code>offscreen.html</code> and <code>offscreen.js</code></td>
+          <td>Assembles unencrypted HLS and common DASH stream segments into a Blob for full video downloads when a reconstructable manifest is exposed.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Runtime Flow</h3>
+    <ol>
+      <li>Chrome injects <code>content.js</code> and <code>sidebar.css</code> on matching Instagram pages at <code>document_idle</code>.</li>
+      <li>The content script creates the sidebar and starts media scanning.</li>
+      <li>Detected media items are deduplicated and stored in memory.</li>
+      <li>The sidebar list is re-rendered when new media appears or the current Instagram route changes.</li>
+      <li>Download button clicks send a <code>{ type: "download", url, filename }</code> message to the background service worker.</li>
+      <li>The service worker calls <code>chrome.downloads.download</code> with <code>saveAs: false</code>.</li>
+    </ol>
+  </section>
+
+  <section id="manifest">
+    <h2>3. Manifest and Permissions</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Entry</th>
+          <th>Specification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>manifest_version</code></td>
+          <td>Manifest V3.</td>
+        </tr>
+        <tr>
+          <td><code>permissions</code></td>
+          <td><code>downloads</code> for saving media; <code>activeTab</code> for toolbar action context.</td>
+        </tr>
+        <tr>
+          <td><code>host_permissions</code></td>
+          <td><code>https://www.instagram.com/*</code>, <code>https://instagram.com/*</code>, and <code>https://m.instagram.com/*</code>.</td>
+        </tr>
+        <tr>
+          <td><code>content_scripts</code></td>
+          <td>Injects <code>content.js</code> and <code>sidebar.css</code> on supported Instagram origins.</td>
+        </tr>
+        <tr>
+          <td><code>web_accessible_resources</code></td>
+          <td>Exposes extension icon images for use inside the injected sidebar.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sidebar">
+    <h2>4. Sidebar UI</h2>
+    <ul>
+      <li>The sidebar is a fixed-position element with id <code>igdl-sidebar</code>.</li>
+      <li>The header contains the extension icon, title, and collapse button.</li>
+      <li>The list contains media rows with preview, source label, and a button.</li>
+      <li>Rows are built with DOM APIs such as <code>createElement</code> and <code>textContent</code>, not raw page-controlled HTML interpolation.</li>
+      <li>The toolbar icon sends <code>igdl-toggle</code> to the content script to toggle sidebar visibility.</li>
+    </ul>
+
+    <h3>Media Row States</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Media Type</th>
+          <th>Preview</th>
+          <th>Button</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Direct photo URL</td>
+          <td><code>&lt;img&gt;</code> thumbnail.</td>
+          <td><code>Download</code> downloads the image.</td>
+        </tr>
+        <tr>
+          <td>Direct video URL</td>
+          <td><code>&lt;video&gt;</code> preview with controls.</td>
+          <td><code>Download</code> downloads the video URL.</td>
+        </tr>
+        <tr>
+          <td>Blob video before still capture</td>
+          <td>Image placeholder while capture retries.</td>
+          <td><code>Unavailable</code>, disabled.</td>
+        </tr>
+        <tr>
+          <td>Blob video after still capture</td>
+          <td>Captured JPEG still frame.</td>
+          <td><code>Download</code> downloads the captured still picture.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="detection">
+    <h2>5. Media Detection</h2>
+    <p>The scanner merges results from multiple sources because Instagram changes media markup frequently.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Detection Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Meta tags</td>
+          <td>Reads <code>og:image</code>, <code>og:video</code>, <code>og:video:secure_url</code>, <code>og:video:url</code>, and Twitter stream meta tags.</td>
+        </tr>
+        <tr>
+          <td>DOM videos</td>
+          <td>Reads <code>video.src</code>, <code>video.currentSrc</code>, and child <code>source[src]</code>. Accepts both <code>https:</code> and <code>blob:</code> URLs.</td>
+        </tr>
+        <tr>
+          <td>DOM images</td>
+          <td>Reads image <code>srcset</code>, <code>currentSrc</code>, and <code>src</code>. Uses the largest <code>srcset</code> candidate when available.</td>
+        </tr>
+        <tr>
+          <td>Profile grids</td>
+          <td>Scans post, reel, and TV links for image thumbnails and attempts to remove common Instagram thumbnail size path segments.</td>
+        </tr>
+        <tr>
+          <td>Inline scripts</td>
+          <td>Extracts escaped <code>video_url</code>, <code>fallback_url</code>, <code>display_url</code>, and <code>thumbnail_src</code> values when available.</td>
+        </tr>
+        <tr>
+          <td>Performance API</td>
+          <td>Scans resource entries for common image URLs and video-like URLs containing <code>.mp4</code>, <code>/mp4/</code>, or <code>video_url</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Deduplication</h3>
+    <p>Detected items are deduplicated by filename. When duplicates exist, the item with the larger known resolution is preferred. Items are then stored in an in-memory map keyed by URL.</p>
+  </section>
+
+  <section id="downloads">
+    <h2>6. Download Behavior</h2>
+    <h3>Supported Download URLs</h3>
+    <ul>
+      <li><code>https:</code> and <code>http:</code> URLs for direct image and video files.</li>
+      <li><code>data:image/...</code> URLs for captured still preview pictures.</li>
+    </ul>
+
+    <h3>Unsupported Download URLs</h3>
+    <ul>
+      <li><code>blob:</code> video URLs are not downloaded directly because the background service worker cannot access page-local blob data.</li>
+      <li>MP4-looking URLs with range or byte parameters such as <code>bytestart</code>, <code>byteend</code>, or <code>range</code> are treated as partial stream fragments and are not offered as full video downloads.</li>
+      <li>Segmented streams, protected streams, or expired CDN URLs may fail even when a preview is visible.</li>
+    </ul>
+
+    <h3>Filename Rules</h3>
+    <ul>
+      <li>Photo filenames are derived from the source URL when possible.</li>
+      <li>Video filenames are derived from the source URL and forced to <code>.mp4</code> if the URL filename has no MP4 extension.</li>
+      <li>Still preview pictures use names like <code>instagram-video-preview-{timestamp}.jpg</code>.</li>
+      <li>Characters invalid in Chrome download filenames are replaced with underscores.</li>
+    </ul>
+  </section>
+
+  <section id="blob-preview">
+    <h2>7. Blob Video Still Preview</h2>
+    <p>Instagram often renders video and Reel playback through page-local <code>blob:</code> URLs. These URLs are useful for previewing media in the page but are not directly downloadable from the background service worker.</p>
+
+    <h3>Still Capture Algorithm</h3>
+    <ol>
+      <li>The DOM scanner finds an Instagram <code>&lt;video&gt;</code> element and records its blob URL plus a reference to the source video element.</li>
+      <li>The sidebar creates an <code>&lt;img&gt;</code> element for the blob-video preview row.</li>
+      <li>The capture helper waits until the sidebar image is connected to the DOM.</li>
+      <li>An offscreen canvas is sized to 360 by 360 pixels.</li>
+      <li>The helper waits for usable source video dimensions from <code>videoWidth</code>, <code>videoHeight</code>, or element client size.</li>
+      <li>One frame is drawn into the canvas with cover-style cropping.</li>
+      <li>The canvas is converted to a JPEG data URL with <code>canvas.toDataURL("image/jpeg", 0.82)</code>.</li>
+      <li>The JPEG data URL is assigned to the sidebar image.</li>
+      <li>The row button changes from <code>Unavailable</code> to <code>Download</code>.</li>
+      <li>Clicking the button downloads the captured JPEG still picture.</li>
+    </ol>
+
+    <div class="warning">
+      <strong>Important:</strong> Canvas capture can fail for some protected or cross-origin media pipelines. In that case the extension attempts to use <code>video.poster</code> as a fallback when available.
+    </div>
+  </section>
+
+  <section id="navigation">
+    <h2>8. Instagram SPA Handling</h2>
+    <ul>
+      <li>The content script wraps <code>history.pushState</code> and <code>history.replaceState</code> to detect route changes.</li>
+      <li>A <code>popstate</code> listener handles browser back and forward navigation.</li>
+      <li>A periodic URL watcher handles router changes that bypass history callbacks.</li>
+      <li>On route changes, the current media map is cleared and scanning restarts.</li>
+      <li>A mutation observer watches for lazy-loaded <code>src</code>, <code>srcset</code>, and <code>href</code> changes.</li>
+    </ul>
+
+    <h3>Current Media Focus</h3>
+    <p>The extension scores visible images and videos by viewport area, center distance, carousel context, transform context, and media type. When a matching sidebar row is found, it scrolls that row into view and temporarily highlights it.</p>
+  </section>
+
+  <section id="security">
+    <h2>9. Security and Privacy</h2>
+    <ul>
+      <li>No credentials are collected or stored.</li>
+      <li>No analytics, donation service, EmailJS flow, or external backend is present in the current extension code.</li>
+      <li>The manifest uses only <code>downloads</code> and <code>activeTab</code> permissions.</li>
+      <li>Sidebar rows are created with DOM APIs to avoid injecting page-controlled media URLs as HTML markup.</li>
+      <li>Downloads are initiated only after the user clicks an item button.</li>
+    </ul>
+  </section>
+
+  <section id="limitations">
+    <h2>10. Known Limitations</h2>
+    <ul>
+      <li>Direct blob-video files cannot be downloaded by the MV3 background service worker.</li>
+      <li>Blob-backed videos without a reconstructable HLS or DASH manifest can still provide still preview image downloads, not full video downloads.</li>
+      <li>Encrypted HLS, DRM-protected DASH, and partial-only playback buffers are not reconstructed.</li>
+      <li>Some Instagram resources look like <code>.mp4</code> files but are only byte-range stream fragments; those are intentionally preview-only.</li>
+      <li>Some Instagram media URLs expire quickly and may fail if downloaded after a delay.</li>
+      <li>Some protected or cross-origin video streams may not allow canvas still capture.</li>
+      <li>Instagram markup and network behavior can change without notice, requiring detector updates.</li>
+    </ul>
+  </section>
+
+  <section id="verification">
+    <h2>11. Verification Checklist</h2>
+    <ul>
+      <li>Load the unpacked extension in <code>chrome://extensions/</code>.</li>
+      <li>Open <code>https://www.instagram.com/</code> and confirm the sidebar appears.</li>
+      <li>Open a photo post and confirm a photo row appears with a working <code>Download</code> button.</li>
+      <li>Open a direct-video post or Reel and confirm a video row appears.</li>
+      <li>For direct HTTPS videos, confirm the <code>Download</code> button attempts to save an MP4 file.</li>
+      <li>For blob-backed videos, confirm the row first shows <code>Unavailable</code>, then changes to <code>Download</code> after still capture succeeds.</li>
+      <li>Click the blob-video still preview <code>Download</code> button and confirm a JPEG still image is saved.</li>
+      <li>Navigate between Instagram posts and confirm stale rows are cleared and scanning restarts.</li>
+      <li>Run <code>node --check content.js</code> and <code>node --check background.js</code> after code changes.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <hr>
+    <p class="muted">IG Downloader is intended for personal use. Users are responsible for complying with Instagram's terms and applicable copyright laws.</p>
+  </footer>
+</body>
+</html>
